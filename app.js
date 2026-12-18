@@ -1,5 +1,5 @@
 'use strict';
-let brand = 'all', favoriteOnly = false, STORES = []; let revision = '';
+let brand = 'all', favoriteOnly = false, STORES = []; let revision = '', datasets=[], selectedYear='';
 let favorites = new Set();
 try { const cached=JSON.parse(localStorage.getItem('store-wages-2027-favorites')||'[]'); if(Array.isArray(cached))favorites=new Set(cached); } catch {}
 const $=id=>document.getElementById(id);
@@ -35,13 +35,28 @@ document.querySelectorAll('[data-brand]').forEach(b=>b.onclick=()=>{brand=b.data
 $('query').addEventListener('input',render);$('region').addEventListener('change',render);$('sort').addEventListener('change',render);
 $('clear').onclick=()=>{$('query').value='';render();$('query').focus();};$('favfilter').onclick=()=>{favoriteOnly=!favoriteOnly;render();};
 $('reset').onclick=()=>{$('query').value='';favoriteOnly=false;$('sort').value='id';document.querySelector('[data-brand=all]').click();$('region').value='';render();};
+function displayYear(year){
+ const data=datasets.find(s=>s.year===year);if(!data)return;
+ selectedYear=year;$('yearSelect').value=year;STORES=data.stores;
+ $('year').textContent=year;$('sourceYear').textContent=year;document.title=year+' 門市時薪查詢';
+ document.querySelectorAll('[data-brand]').forEach(b=>{b.querySelector('span').textContent=STORES.filter(s=>b.dataset.brand==='all'||s.brand===b.dataset.brand).length;});
+ $('updated').textContent='最後更新：'+new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',dateStyle:'medium',timeStyle:'short'}).format(new Date(data.updatedAt));
+ syncRegions();render();
+}
+$('yearSelect').addEventListener('change',()=>displayYear($('yearSelect').value));
 let refreshing=false;
 async function refresh(){
  if(refreshing)return;refreshing=true;
  try{
-  const data=await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='./data.js?v='+Date.now();script.onload=()=>{script.remove();resolve(window.WAGE_DATA);};script.onerror=()=>{script.remove();reject(Error('資料載入失敗'));};document.head.append(script);}); if(!Array.isArray(data.stores)||!['2026','2027'].includes(data.year))throw Error();
-  if(data.revision!==revision){revision=data.revision;STORES=data.stores;$('year').textContent=data.year;$('sourceYear').textContent=data.year;document.title=data.year+' 門市時薪查詢';document.querySelectorAll('[data-brand]').forEach(b=>{b.querySelector('span').textContent=STORES.filter(s=>b.dataset.brand==='all'||s.brand===b.dataset.brand).length;});syncRegions();render();}
-  $('updated').textContent='最後更新：'+new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',dateStyle:'medium',timeStyle:'short'}).format(new Date(data.updatedAt));
+ const data=await new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='./data.js?v='+Date.now();script.onload=()=>{script.remove();resolve(window.WAGE_DATA);};script.onerror=()=>{script.remove();reject(Error('資料載入失敗'));};document.head.append(script);});
+ const loaded=Array.isArray(data?.years)?data.years:(Array.isArray(data?.stores)&&data?.year?[data]:[]);
+ if(!loaded.length||loaded.some(s=>typeof s.year!=='string'||!s.year||!Array.isArray(s.stores)||Number.isNaN(Date.parse(s.updatedAt))))throw Error();
+ if(data.revision!==revision){
+ revision=data.revision;datasets=loaded.slice().sort((a,b)=>a.year.localeCompare(b.year,'zh-Hant',{numeric:true}));
+ const preferred=new Intl.DateTimeFormat('en',{timeZone:'Asia/Taipei',year:'numeric'}).format(new Date());
+ const target=datasets.some(d=>d.year===selectedYear)?selectedYear:(datasets.some(d=>d.year===preferred)?preferred:datasets[datasets.length-1].year);
+ $('yearSelect').replaceChildren(...datasets.map(d=>new Option(d.year,d.year)));displayYear(target);
+ }else if(selectedYear){const d=datasets.find(d=>d.year===selectedYear);if(d)$('updated').textContent='最後更新：'+new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',dateStyle:'medium',timeStyle:'short'}).format(new Date(d.updatedAt));}
  }catch{ $('updated').textContent=STORES.length?'目前無法同步，顯示上次載入資料':'無法載入資料，請重新整理'; }finally{refreshing=false;}
 }
 refresh();window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh();});setInterval(()=>{if(!document.hidden)refresh();},60000);
