@@ -6,11 +6,13 @@ const $=id=>document.getElementById(id);
 const regions=['台北','新北','基隆','桃園','新竹','苗栗','台中','台南','高雄','宜蘭'];
 const normal=s=>String(s??'').toLowerCase().replace(/臺/g,'台').replace(/\s/g,'');
 function syncRegions(){const sel=$('region'),old=sel.value;const available=new Set(STORES.filter(s=>brand==='all'||s.brand===brand).map(s=>s.region));sel.replaceChildren(new Option('所有地區',''),...[...regions.filter(r=>available.has(r)),...[...available].filter(r=>!regions.includes(r))].map(r=>new Option(r,r)));if(available.has(old))sel.value=old;}
-function toggleFav(id){if(favorites.has(id))favorites.delete(id);else favorites.add(id);try{localStorage.setItem('store-wages-2027-favorites',JSON.stringify([...favorites]));}catch{}render();}
+const storeKey=s=>[s.brand,s.id,s.name].join('|');
+const isFav=s=>favorites.has(storeKey(s))||(favorites.has(s.id)&&STORES.filter(t=>t.id===s.id).length===1);
+function toggleFav(s){const key=storeKey(s);if(isFav(s)){favorites.delete(key);favorites.delete(s.id);}else favorites.add(key);try{localStorage.setItem('store-wages-2027-favorites',JSON.stringify([...favorites]));}catch{}render();}
 function render(){
  const q=normal($('query').value),r=$('region').value,sort=$('sort').value;
  $('clear').hidden=!q;
- let list=STORES.filter(s=>(brand==='all'||s.brand===brand)&&(!r||s.region===r)&&(!favoriteOnly||favorites.has(s.id))&&(!q||normal([s.name,s.id,s.region,s.brand,s.brand==='SK'?'SUKIYA':'HAMASUSHI'].join(' ')).includes(q)));
+ let list=STORES.filter(s=>(brand==='all'||s.brand===brand)&&(!r||s.region===r)&&(!favoriteOnly||isFav(s))&&(!q||normal([s.name,s.id,s.region,s.brand,s.brand==='SK'?'SUKIYA':'HAMASUSHI'].join(' ')).includes(q)));
  list.sort((a,b)=>sort==='high'?b.wage-a.wage||a.id-b.id:sort==='low'?a.wage-b.wage||a.id-b.id:sort==='name'?a.name.localeCompare(b.name,'zh-Hant')||a.id-b.id:a.id-b.id);
  $('count').textContent=list.length+' 家門市'+(list.length?' · NT$ '+Math.min(...list.map(x=>x.wage))+(Math.min(...list.map(x=>x.wage))===Math.max(...list.map(x=>x.wage))?'':'–'+Math.max(...list.map(x=>x.wage))):'');
  $('favfilter').innerHTML='<span>'+(favoriteOnly?'★':'☆')+'</span> 我的收藏'+(favorites.size?' ('+favorites.size+')':'');
@@ -26,7 +28,7 @@ function render(){
  const name=document.createElement('h2');name.textContent=s.name;
  meta.append(tag,desc);info.append(meta,name);
  const pay=document.createElement('div');pay.className='pay';pay.setAttribute('aria-label','時薪 '+s.wage+' 元');const val=document.createElement('strong');val.textContent=s.wage;const unit=document.createElement('small');unit.textContent='元/時';pay.append(val,unit);
- const fav=document.createElement('button');fav.className='fav';fav.textContent=favorites.has(s.id)?'★':'☆';fav.setAttribute('aria-label',(favorites.has(s.id)?'取消收藏':'收藏')+s.name);fav.setAttribute('aria-pressed',String(favorites.has(s.id)));fav.onclick=()=>toggleFav(s.id);
+ const fav=document.createElement('button');fav.className='fav';fav.textContent=isFav(s)?'★':'☆';fav.setAttribute('aria-label',(isFav(s)?'取消收藏':'收藏')+s.name);fav.setAttribute('aria-pressed',String(isFav(s)));fav.onclick=()=>toggleFav(s);
  card.append(info,pay,fav);frag.append(card);
  }
  $('list').replaceChildren(frag);
@@ -41,6 +43,7 @@ function displayYear(year){
  $('year').textContent=year;$('sourceYear').textContent=year;document.title=year+' 門市時薪查詢';
  document.querySelectorAll('[data-brand]').forEach(b=>{b.querySelector('span').textContent=STORES.filter(s=>b.dataset.brand==='all'||s.brand===b.dataset.brand).length;});
  $('updated').textContent='最後更新：'+new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',dateStyle:'medium',timeStyle:'short'}).format(new Date(data.updatedAt));
+ const dups=STORES.filter((s,i,a)=>a.some((t,j)=>j!==i&&t.id===s.id&&t.brand===s.brand));const warnings=[...new Set(dups.map(s=>s.brand+' '+s.id))];$('dataWarning').hidden=!warnings.length;$('dataWarning').textContent=warnings.length?'原表店號重複：'+warnings.join('、')+'（門市仍各自顯示）':'';
  syncRegions();render();
 }
 $('yearSelect').addEventListener('change',()=>displayYear($('yearSelect').value));
