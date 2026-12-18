@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#153c35"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="門市時薪">
+<title>門市時薪查詢</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="header-inner"><div class="year" id="year">讀取年份…</div><h1>門市時薪查詢</h1><p>SK / HS ・ 不含全勤</p><p id="updated" style="margin-top:9px">正在讀取最新資料…</p></div></header>
+<main>
+<section class="controls" aria-label="搜尋與篩選">
+ <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg><input type="search" id="query" placeholder="輸入門市、店號或地區" aria-label="搜尋門市、店號或地區" autocomplete="off"><button type="button" id="clear" hidden aria-label="清除搜尋">×</button></label>
+ <div class="brands" role="group" aria-label="品牌">
+  <button data-brand="all" class="active" aria-pressed="true">全部 <span>–</span></button>
+  <button data-brand="SK" aria-pressed="false">SUKIYA <span>–</span></button>
+  <button data-brand="HS" aria-pressed="false">HAMASUSHI <span>–</span></button>
+ </div>
+ <div class="filters"><label><span>地區</span><select id="region"><option value="">所有地區</option></select></label>
+ <label><span>排序</span><select id="sort"><option value="id">店號順序</option><option value="high">時薪高到低</option><option value="low">時薪低到高</option><option value="name">店名排序</option></select></label></div>
+</section>
+<section class="results" aria-label="查詢結果">
+<div class="resultbar"><div id="count" aria-live="polite"></div><button id="favfilter" aria-pressed="false"><span>☆</span> 我的收藏</button></div>
+<div id="list"></div>
+<div id="empty" hidden><strong>查無符合的門市</strong><p>請調整搜尋或篩選條件。</p><button id="reset">清除所有條件</button></div>
+</section>
+<footer>資料來源：Excel「<span id="sourceYear">—</span>」分頁<br>時薪皆為新台幣，不含全勤。HS 地區依店名補列；SK 地區依原表。<br>由管理者更新 Excel 後發布。</footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
